@@ -157,8 +157,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { inviteApi, type ITeamMember, type IRewardViewData } from '../api/invite'
+import { usePageVisibility } from '../hooks/usePageVisibility'
 
 // ======================== Props ========================
 
@@ -273,6 +274,30 @@ const texts = computed<ShareRewardTexts>(() => ({
 const homeData = ref<IRewardViewData | null>(null)
 const isLoggedIn = ref(false)
 const loading = ref(false)
+
+// ---- 页面可见性（切后台优化）----
+const { isHidden, onHidden, onVisible } = usePageVisibility()
+
+/** 轮询定时器（0 = 不轮询） */
+const POLL_INTERVAL = 0 // 设为 30000 即为 30 秒轮询
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+function startPolling() {
+  if (POLL_INTERVAL <= 0) return
+  stopPolling()
+  pollTimer = setInterval(() => {
+    if (!isHidden.value && isLoggedIn.value) {
+      fetchPageData()
+    }
+  }, POLL_INTERVAL)
+}
+
+function stopPolling() {
+  if (pollTimer !== null) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
 
 interface ISlot {
   isSelf: boolean
@@ -494,10 +519,27 @@ defineExpose({
 
 // ======================== 生命周期 ========================
 
+/** 页面从后台切回前台 → 自动刷新数据 */
+onVisible(() => {
+  if (isLoggedIn.value) {
+    fetchPageData()
+  }
+})
+
+/** 页面切到后台 → 清空轮询节能 */
+onHidden(() => {
+  stopPolling()
+})
+
 onMounted(() => {
   if (isLoggedIn.value) {
     fetchPageData()
   }
+  startPolling()
+})
+
+onUnmounted(() => {
+  stopPolling()
 })
 </script>
 
