@@ -112,54 +112,14 @@
     >
       <span class="btn-text">{{ btnText }}</span>
     </div>
-
-    <!-- ========== 奖励弹窗 ========== -->
-    <Teleport to="body">
-      <div v-if="dialog.visible" class="dialog-overlay" @click.self="closeDialog">
-        <div class="dialog-card">
-          <!-- 状态 A：风控 -->
-          <template v-if="dialog.type === 'risk'">
-            <div class="dialog-title">{{ texts.riskTitle }}</div>
-            <div class="dialog-desc">{{ texts.riskDesc }}</div>
-            <button class="dialog-btn" @click="closeDialog">{{ texts.confirm }}</button>
-          </template>
-
-          <!-- 状态 B：发放失败/延迟 -->
-          <template v-else-if="dialog.type === 'delayed'">
-            <div class="dialog-title">{{ texts.rewardDelayedTitle }}</div>
-            <div class="dialog-desc">{{ texts.rewardDelayedDesc }}</div>
-            <div class="dialog-sub">{{ texts.rewardDelayedSub }}</div>
-            <button class="dialog-btn" @click="closeDialog">{{ texts.confirm }}</button>
-          </template>
-
-          <!-- 状态 C：发放成功 + 有剩余名额 -->
-          <template v-else-if="dialog.type === 'successMore'">
-            <div class="dialog-title">{{ texts.rewardSuccessTitle }}</div>
-            <div class="dialog-points">{{ dialog.points }}</div>
-            <div class="dialog-desc" v-html="dialog.moreText" />
-            <div class="dialog-sub">{{ texts.checkPointsDetail }}</div>
-            <button class="dialog-btn" @click="closeDialog">{{ texts.confirm }}</button>
-          </template>
-
-          <!-- 状态 D：发放成功 + 无剩余名额 -->
-          <template v-else-if="dialog.type === 'successFull'">
-            <div class="dialog-title">{{ texts.rewardSuccessTitle }}</div>
-            <div class="dialog-points">{{ dialog.points }}</div>
-            <div class="dialog-desc">{{ texts.teamReady }}</div>
-            <button class="dialog-btn primary" @click="handleGoGarden">
-              {{ texts.goWater }}
-            </button>
-          </template>
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { inviteApi, type ITeamMember, type IRewardViewData } from '../api/invite'
 import { usePageVisibility } from '../hooks/usePageVisibility'
+import { useDialog } from '../hooks/useDialog'
 
 // ======================== Props ========================
 
@@ -373,55 +333,81 @@ const btnDisabled = computed(() =>
   btnState.value === 'NOT_START' || btnState.value === 'ENDED'
 )
 
-// ======================== 弹窗状态 ========================
+// ======================== 弹窗（useDialog 引擎驱动）=======================
 
-interface DialogState {
-  visible: boolean
-  type: 'risk' | 'delayed' | 'successMore' | 'successFull' | null
-  points: number
-  moreText: string
-}
+const { showDialog } = useDialog()
 
-const dialog = ref<DialogState>({
-  visible: false,
-  type: null,
-  points: 0,
-  moreText: ''
-})
-
-function closeDialog() {
-  dialog.value.visible = false
-}
-
+/** 根据 API 返回的 popup_status 弹出对应奖励弹窗 */
 function showRewardDialog(res: IRewardViewData) {
   const { popup_status, popup_integral_value, can_invite_count } = res
 
-  if (popup_status === 3) {
-    // 风控
-    dialog.value = { visible: true, type: 'risk', points: 0, moreText: '' }
-  } else if (popup_status === 2) {
-    // 发放失败/延迟
-    dialog.value = { visible: true, type: 'delayed', points: 0, moreText: '' }
-  } else if (popup_status === 1) {
-    if (can_invite_count > 0) {
-      // 有剩余名额
-      dialog.value = {
-        visible: true,
-        type: 'successMore',
-        points: popup_integral_value,
-        moreText: texts.value.lastSlots
-          .replace('{n}', `<span style="color: #FFA72C;">${can_invite_count}</span>`)
+  switch (popup_status) {
+    case 3: // 风控
+      showDialog('RewardSuccess', {
+        props: {
+          title: texts.value.riskTitle,
+          tips: texts.value.riskDesc,
+          okText: texts.value.confirm,
+          points: 0
+        }
+      })
+      break
+
+    case 2: // 发放失败/延迟
+      showDialog('RewardSuccess', {
+        props: {
+          title: texts.value.rewardDelayedTitle,
+          tips: texts.value.rewardDelayedDesc,
+          subText: texts.value.rewardDelayedSub,
+          okText: texts.value.confirm,
+          points: 0
+        }
+      })
+      break
+
+    case 1: // 发放成功
+      if (can_invite_count > 0) {
+        // 有剩余名额
+        showDialog('RewardSuccess', {
+          props: {
+            title: texts.value.rewardSuccessTitle,
+            points: popup_integral_value,
+            tips: formatRemainingText(can_invite_count),
+            subText: texts.value.checkPointsDetail,
+            okText: texts.value.confirm,
+            pointsUnit: texts.value.points
+          }
+        })
+      } else {
+        // 无剩余名额 → 引导去浇水
+        showDialog('RewardSuccess', {
+          props: {
+            title: texts.value.rewardSuccessTitle,
+            points: popup_integral_value,
+            tips: texts.value.teamReady,
+            okText: texts.value.goWater,
+            pointsUnit: texts.value.points,
+            showGoGarden: true
+          },
+          onGoGarden: () => {
+            emit('goGarden', props.gardenUrl || '')
+          }
+        })
       }
-    } else {
-      // 无剩余名额
-      dialog.value = {
-        visible: true,
-        type: 'successFull',
-        points: popup_integral_value,
-        moreText: ''
-      }
-    }
+      break
+
+    default:
+      console.warn('[showRewardDialog] 未知 popup_status:', popup_status, res)
   }
+}
+
+/** 格式化剩余名额提示 */
+function formatRemainingText(count: number): string {
+  const raw = texts.value.lastSlots.replace('{n}', String(count))
+  return raw.replace(
+    String(count),
+    `<span style="color:#FFA72C;font-weight:bold;">${count}</span>`
+  )
 }
 
 // ======================== 数据获取 ========================
@@ -463,7 +449,6 @@ function handleSlotClick(slot: ISlot) {
 }
 
 function handleGoGarden() {
-  closeDialog()
   emit('goGarden', props.gardenUrl || '')
 }
 
@@ -834,61 +819,5 @@ onUnmounted(() => {
   border-color: #eeeeee;
   color: #999999;
   text-shadow: none;
-}
-
-/* ========== 弹窗 ========== */
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.dialog-card {
-  width: 580px;
-  background: #fff;
-  border-radius: 32px;
-  padding: 48px 40px 36px;
-  text-align: center;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
-}
-.dialog-title {
-  font-size: 32px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 16px;
-}
-.dialog-points {
-  font-size: 80px;
-  font-weight: bold;
-  color: var(--primary);
-  margin: 16px 0;
-}
-.dialog-desc {
-  font-size: 26px;
-  color: #666;
-  line-height: 1.5;
-  margin-bottom: 12px;
-}
-.dialog-sub {
-  font-size: 22px;
-  color: #999;
-  margin-bottom: 32px;
-}
-.dialog-btn {
-  width: 100%;
-  height: 88px;
-  border: none;
-  border-radius: 44px;
-  font-size: 32px;
-  font-weight: bold;
-  color: #fff;
-  background: linear-gradient(to right, #FFA72C, #FF7A01);
-  cursor: pointer;
-}
-.dialog-btn.primary {
-  background: linear-gradient(to right, #4CAF50, #2E7D32);
 }
 </style>
