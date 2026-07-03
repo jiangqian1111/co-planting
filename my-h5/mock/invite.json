@@ -1,0 +1,444 @@
+{
+  "description": "邀请奖励 API Mock 数据",
+  "endpoints": {
+    "/api/sdk/user/invited/reward/view": {
+      "description": "获取邀请奖励视图（首页数据）",
+      "method": "GET",
+      "scenarios": {
+        "default": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 1,
+            "current_team_id": 10086,
+            "can_invite_count": 2,
+            "integral_value": 300,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 12,
+                "watering_energy_total": 2400,
+                "today_watered": true,
+                "alias_name": "小明"
+              },
+              {
+                "id": 2,
+                "name": "Sunny***",
+                "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                "third_id": "third_002",
+                "leader": false,
+                "myself": false,
+                "watering_count": 8,
+                "watering_energy_total": 1600,
+                "today_watered": false,
+                "alias_name": "Sunny"
+              },
+              {
+                "id": 3,
+                "name": "Lucky***",
+                "head_logo": "https://via.placeholder.com/200/2196F3/white?text=C",
+                "third_id": "third_003",
+                "leader": false,
+                "myself": false,
+                "watering_count": 5,
+                "watering_energy_total": 1000,
+                "today_watered": true,
+                "alias_name": "Lucky"
+              }
+            ],
+            "invited_rewards": [
+              {
+                "id": 101,
+                "type": 0,
+                "link_user": {
+                  "id": 2,
+                  "name": "Sunny***",
+                  "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                  "third_id": "third_002",
+                  "alias_name": "Sunny"
+                },
+                "integral_value": 100,
+                "integral_status": 1,
+                "created_at": "2026-06-28T10:30:00+08:00"
+              },
+              {
+                "id": 102,
+                "type": 1,
+                "link_user": {
+                  "id": 3,
+                  "name": "Lucky***",
+                  "head_logo": "https://via.placeholder.com/200/2196F3/white?text=C",
+                  "third_id": "third_003",
+                  "alias_name": "Lucky"
+                },
+                "integral_value": 100,
+                "integral_status": 0,
+                "created_at": "2026-07-01T14:20:00+08:00"
+              },
+              {
+                "id": 103,
+                "type": 0,
+                "link_user": {
+                  "id": 4,
+                  "name": "Happy***",
+                  "head_logo": "https://via.placeholder.com/200/9C27B0/white?text=D",
+                  "third_id": "third_004",
+                  "alias_name": "Happy"
+                },
+                "integral_value": 100,
+                "integral_status": -1,
+                "created_at": "2026-07-02T09:15:00+08:00"
+              }
+            ],
+            "popup_status": 1,
+            "popup_integral_value": 100
+          }
+        },
+        "empty_team": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 1,
+            "current_team_id": 0,
+            "can_invite_count": 3,
+            "integral_value": 0,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 0,
+                "watering_energy_total": 0,
+                "today_watered": false,
+                "alias_name": "小明"
+              }
+            ],
+            "invited_rewards": [],
+            "popup_status": 0,
+            "popup_integral_value": 0
+          }
+        },
+        "team_full": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 1,
+            "current_team_id": 10086,
+            "can_invite_count": 0,
+            "integral_value": 400,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 15,
+                "watering_energy_total": 3000,
+                "today_watered": true,
+                "alias_name": "小明"
+              },
+              {
+                "id": 2,
+                "name": "Sunny***",
+                "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                "third_id": "third_002",
+                "leader": false,
+                "myself": false,
+                "watering_count": 10,
+                "watering_energy_total": 2000,
+                "today_watered": true,
+                "alias_name": "Sunny"
+              },
+              {
+                "id": 3,
+                "name": "Lucky***",
+                "head_logo": "https://via.placeholder.com/200/2196F3/white?text=C",
+                "third_id": "third_003",
+                "leader": false,
+                "myself": false,
+                "watering_count": 7,
+                "watering_energy_total": 1400,
+                "today_watered": false,
+                "alias_name": "Lucky"
+              },
+              {
+                "id": 4,
+                "name": "Happy***",
+                "head_logo": "https://via.placeholder.com/200/9C27B0/white?text=D",
+                "third_id": "third_004",
+                "leader": false,
+                "myself": false,
+                "watering_count": 6,
+                "watering_energy_total": 1200,
+                "today_watered": true,
+                "alias_name": "Happy"
+              }
+            ],
+            "invited_rewards": [
+              {
+                "id": 101,
+                "type": 0,
+                "link_user": {
+                  "id": 2,
+                  "name": "Sunny***",
+                  "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                  "third_id": "third_002",
+                  "alias_name": "Sunny"
+                },
+                "integral_value": 100,
+                "integral_status": 1,
+                "created_at": "2026-06-20T10:00:00+08:00"
+              },
+              {
+                "id": 102,
+                "type": 0,
+                "link_user": {
+                  "id": 3,
+                  "name": "Lucky***",
+                  "head_logo": "https://via.placeholder.com/200/2196F3/white?text=C",
+                  "third_id": "third_003",
+                  "alias_name": "Lucky"
+                },
+                "integral_value": 100,
+                "integral_status": 1,
+                "created_at": "2026-06-25T15:30:00+08:00"
+              },
+              {
+                "id": 103,
+                "type": 0,
+                "link_user": {
+                  "id": 4,
+                  "name": "Happy***",
+                  "head_logo": "https://via.placeholder.com/200/9C27B0/white?text=D",
+                  "third_id": "third_004",
+                  "alias_name": "Happy"
+                },
+                "integral_value": 100,
+                "integral_status": 0,
+                "created_at": "2026-07-02T08:45:00+08:00"
+              }
+            ],
+            "popup_status": 0,
+            "popup_integral_value": 0
+          }
+        },
+        "activity_not_started": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 0,
+            "current_team_id": 0,
+            "can_invite_count": 0,
+            "integral_value": 0,
+            "users": [],
+            "invited_rewards": [],
+            "popup_status": 0,
+            "popup_integral_value": 0
+          }
+        },
+        "activity_ended": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 2,
+            "current_team_id": 10086,
+            "can_invite_count": 0,
+            "integral_value": 200,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 20,
+                "watering_energy_total": 4000,
+                "today_watered": false,
+                "alias_name": "小明"
+              }
+            ],
+            "invited_rewards": [
+              {
+                "id": 101,
+                "type": 0,
+                "link_user": {
+                  "id": 2,
+                  "name": "Sunny***",
+                  "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                  "third_id": "third_002",
+                  "alias_name": "Sunny"
+                },
+                "integral_value": 100,
+                "integral_status": 1,
+                "created_at": "2026-06-15T09:00:00+08:00"
+              }
+            ],
+            "popup_status": 0,
+            "popup_integral_value": 0
+          }
+        },
+        "popup_risk": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 1,
+            "current_team_id": 10086,
+            "can_invite_count": 0,
+            "integral_value": 300,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 12,
+                "watering_energy_total": 2400,
+                "today_watered": true,
+                "alias_name": "小明"
+              }
+            ],
+            "invited_rewards": [],
+            "popup_status": 3,
+            "popup_integral_value": 0
+          }
+        },
+        "popup_delayed": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 1,
+            "current_team_id": 10086,
+            "can_invite_count": 1,
+            "integral_value": 300,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 12,
+                "watering_energy_total": 2400,
+                "today_watered": true,
+                "alias_name": "小明"
+              },
+              {
+                "id": 2,
+                "name": "Sunny***",
+                "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                "third_id": "third_002",
+                "leader": false,
+                "myself": false,
+                "watering_count": 8,
+                "watering_energy_total": 1600,
+                "today_watered": false,
+                "alias_name": "Sunny"
+              }
+            ],
+            "invited_rewards": [],
+            "popup_status": 2,
+            "popup_integral_value": 0
+          }
+        },
+        "popup_success_full": {
+          "code": 0,
+          "msg": "success",
+          "data": {
+            "status": 1,
+            "current_team_id": 10086,
+            "can_invite_count": 0,
+            "integral_value": 400,
+            "users": [
+              {
+                "id": 1,
+                "name": "旅行者小明",
+                "head_logo": "https://via.placeholder.com/200/FFA72C/white?text=A",
+                "third_id": "third_001",
+                "leader": true,
+                "myself": true,
+                "watering_count": 15,
+                "watering_energy_total": 3000,
+                "today_watered": true,
+                "alias_name": "小明"
+              },
+              {
+                "id": 2,
+                "name": "Sunny***",
+                "head_logo": "https://via.placeholder.com/200/4CAF50/white?text=B",
+                "third_id": "third_002",
+                "leader": false,
+                "myself": false,
+                "watering_count": 10,
+                "watering_energy_total": 2000,
+                "today_watered": true,
+                "alias_name": "Sunny"
+              },
+              {
+                "id": 3,
+                "name": "Lucky***",
+                "head_logo": "https://via.placeholder.com/200/2196F3/white?text=C",
+                "third_id": "third_003",
+                "leader": false,
+                "myself": false,
+                "watering_count": 7,
+                "watering_energy_total": 1400,
+                "today_watered": false,
+                "alias_name": "Lucky"
+              },
+              {
+                "id": 4,
+                "name": "Happy***",
+                "head_logo": "https://via.placeholder.com/200/9C27B0/white?text=D",
+                "third_id": "third_004",
+                "leader": false,
+                "myself": false,
+                "watering_count": 6,
+                "watering_energy_total": 1200,
+                "today_watered": true,
+                "alias_name": "Happy"
+              }
+            ],
+            "invited_rewards": [],
+            "popup_status": 1,
+            "popup_integral_value": 100
+          }
+        }
+      }
+    },
+    "/api/sdk/user/login": {
+      "description": "用户登录",
+      "method": "POST",
+      "default": {
+        "code": 0,
+        "msg": "success",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwiZXhwIjoxNzUxNjYzNjAwfQ.demo",
+          "expiresIn": 7200,
+          "customerCode": "CUST_001",
+          "customerName": "旅行者小明",
+          "token": "mock_jwt_token_abc123def456",
+          "third_id": "third_001"
+        }
+      }
+    }
+  },
+  "config": {
+    "baseUrl": "/api",
+    "delay": 300,
+    "authHeader": "Authorization"
+  }
+}
