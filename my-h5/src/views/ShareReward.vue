@@ -1,9 +1,29 @@
 <template>
   <div class="share-reward">
+    <!-- ========== 场景切换器（调试用） ========== -->
+    <div class="scenario-switcher" :class="{ expanded: showScenarioSwitcher }">
+      <button class="scenario-toggle" @click="showScenarioSwitcher = !showScenarioSwitcher">
+        🎬 演示场景: {{ SCENARIO_OPTIONS.find(s => s.key === currentScenario)?.label || currentScenario }}
+        <span class="toggle-arrow">▼</span>
+      </button>
+      <div v-if="showScenarioSwitcher" class="scenario-dropdown">
+        <button
+          v-for="opt in SCENARIO_OPTIONS"
+          :key="opt.key"
+          class="scenario-option"
+          :class="{ active: currentScenario === opt.key }"
+          @click="switchScenario(opt.key); showScenarioSwitcher = false"
+        >
+          <span class="scenario-label">{{ opt.label }}</span>
+          <span class="scenario-desc">{{ opt.description }}</span>
+        </button>
+      </div>
+    </div>
+
     <!-- ========== KV 横幅区域 ========== -->
     <div class="banner">
       <img :src="kvImage" class="kv-img" alt="banner" />
-      <div class="rule-btn" @click="$emit('goRule')">
+      <div class="rule-btn" @click="handleGoRule">
         <span>{{ texts.rule }}</span>
         <span class="arrow">›</span>
       </div>
@@ -117,9 +137,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { inviteApi, type ITeamMember, type IRewardViewData } from '../api/invite'
 import { usePageVisibility } from '../hooks/usePageVisibility'
 import { useDialog } from '../hooks/useDialog'
+import { setMockScenario, getMockScenario, SCENARIO_OPTIONS, type ScenarioKey } from '../api/mockScenarios'
 
 // ======================== Props ========================
 
@@ -231,9 +253,17 @@ const texts = computed<ShareRewardTexts>(() => ({
 
 // ======================== 状态 ========================
 
+const router = useRouter()
 const homeData = ref<IRewardViewData | null>(null)
-const isLoggedIn = ref(false)
+
+/** 🔧 沙箱模式：默认自动登录，无需跳转 App */
+const isLoggedIn = ref(true)
+
 const loading = ref(false)
+
+/** 场景切换器状态 */
+const showScenarioSwitcher = ref(false)
+const currentScenario = ref<ScenarioKey>(getMockScenario())
 
 // ---- 页面可见性（切后台优化）----
 const { isHidden, onHidden, onVisible } = usePageVisibility()
@@ -339,66 +369,17 @@ const { showDialog } = useDialog()
 
 /** 根据 API 返回的 popup_status 弹出对应奖励弹窗 */
 function showRewardDialog(res: IRewardViewData) {
-  const { popup_status, popup_integral_value, can_invite_count } = res
+  const propsData = buildRewardDialogProps(res)
 
-  switch (popup_status) {
-    case 3: // 风控
-      showDialog('RewardSuccess', {
-        props: {
-          title: texts.value.riskTitle,
-          tips: texts.value.riskDesc,
-          okText: texts.value.confirm,
-          points: 0
-        }
-      })
-      break
-
-    case 2: // 发放失败/延迟
-      showDialog('RewardSuccess', {
-        props: {
-          title: texts.value.rewardDelayedTitle,
-          tips: texts.value.rewardDelayedDesc,
-          subText: texts.value.rewardDelayedSub,
-          okText: texts.value.confirm,
-          points: 0
-        }
-      })
-      break
-
-    case 1: // 发放成功
-      if (can_invite_count > 0) {
-        // 有剩余名额
-        showDialog('RewardSuccess', {
-          props: {
-            title: texts.value.rewardSuccessTitle,
-            points: popup_integral_value,
-            tips: formatRemainingText(can_invite_count),
-            subText: texts.value.checkPointsDetail,
-            okText: texts.value.confirm,
-            pointsUnit: texts.value.points
-          }
-        })
-      } else {
-        // 无剩余名额 → 引导去浇水
-        showDialog('RewardSuccess', {
-          props: {
-            title: texts.value.rewardSuccessTitle,
-            points: popup_integral_value,
-            tips: texts.value.teamReady,
-            okText: texts.value.goWater,
-            pointsUnit: texts.value.points,
-            showGoGarden: true
-          },
-          onGoGarden: () => {
-            emit('goGarden', props.gardenUrl || '')
-          }
-        })
-      }
-      break
-
-    default:
-      console.warn('[showRewardDialog] 未知 popup_status:', popup_status, res)
+  if (!propsData.title) {
+    console.warn('[showRewardDialog] 未知 popup_status:', res.popup_status, res)
+    return
   }
+
+  showDialog('RewardSuccess', {
+    props: propsData,
+    onGoGarden: () => handleGoGarden()
+  })
 }
 
 /** 格式化剩余名额提示 */
@@ -429,41 +410,71 @@ async function fetchPageData(): Promise<IRewardViewData | null> {
   }
 }
 
-// ======================== 交互事件 ========================
+// ======================== 交互事件（沙箱模式：全部内化处理）=======================
 
-function handleGoRecord() {
-  if (!isLoggedIn.value) {
-    emit('login')
-  } else {
-    emit('goRecord')
-  }
+/** 活动规则按钮 → 直接打开 Rules 弹窗 */
+function handleGoRule() {
+  showDialog('Rules', {
+    props: {
+      title: '活动规则',
+      content: `
+        <h3>一、活动时间</h3>
+        <p>2026年6月1日 00:00 — 2026年12月31日 23:59</p>
+        <h3>二、参与资格</h3>
+        <p>活动期间，所有注册用户均可参与邀请奖励活动。</p>
+        <h3>三、奖励规则</h3>
+        <p>1. 每成功邀请 <strong>1</strong> 位新用户加入队伍，邀请人和受邀人均可获得 <strong>100 积分</strong>。</p>
+        <p>2. 每人最多可领取 <strong>3 次</strong> 邀请奖励。</p>
+        <p>3. 非活动期间成功邀请加入的不计入奖励。</p>
+        <h3>四、发放说明</h3>
+        <p>积分奖励将在 <strong>7 个工作日</strong> 内发放至您的账户，请留意积分明细。</p>
+        <h3>五、风控声明</h3>
+        <p>若系统检测到异常账号、手机或设备，将限制积分奖赏的发放。详情请参阅活动条款。</p>
+      `
+    }
+  })
 }
 
+/** 奖赏明细按钮 → 路由跳转 */
+function handleGoRecord() {
+  router.push('/record')
+}
+
+/** 头像空坑位点击 → 邀请提示 */
 function handleSlotClick(slot: ISlot) {
   if (!slot.isEmpty) return
-  if (!isLoggedIn.value) {
-    emit('login')
-  } else {
-    emit('invite')
-  }
+  showDialog('RewardSuccess', {
+    props: {
+      title: '邀请好友',
+      points: 0,
+      tips: '点击底部「马上参与」按钮<br/>分享链接邀请好友加入队伍',
+      okText: '知道了'
+    }
+  })
 }
 
+/** 去合种 / 去浇水 → 路由跳转 */
 function handleGoGarden() {
-  emit('goGarden', props.gardenUrl || '')
+  router.push(props.gardenUrl || '/garden')
 }
 
 /** 底部按钮主操作 */
 async function handleMainAction() {
-  if (!isLoggedIn.value) {
-    emit('login')
-    return
-  }
-
   try {
     const res = await fetchPageData()
     if (!res || !res.popup_status) {
-      // 无弹窗，直接跳转花园
-      emit('goGarden', props.gardenUrl || '')
+      // 无弹窗 → 根据状态决定行为
+      if (res && res.status === 0) {
+        alert('活动尚未开始，敬请期待！')
+      } else if (res && res.status === 2) {
+        alert('活动已结束，感谢参与！')
+      } else if (res && (res.users?.length || 0) >= props.teamSize) {
+        // 满员 → 去合种
+        router.push(props.gardenUrl || '/garden')
+      } else {
+        // 可以邀请
+        alert('分享链接邀请好友加入队伍吧！')
+      }
       return
     }
     showRewardDialog(res)
@@ -473,17 +484,83 @@ async function handleMainAction() {
   }
 }
 
-/** 登录后自动检查奖励弹窗 */
+/** 登录后自动检查奖励弹窗（沙箱模式下在 onMounted 触发） */
 async function checkAndShowReward() {
   if (!isLoggedIn.value) return
   try {
     const data = await fetchPageData()
     if (data && data.popup_status) {
-      showRewardDialog(data)
+      // 使用 queueDialog 支持连续展示多个弹窗
+      showDialog('RewardSuccess', {
+        props: buildRewardDialogProps(data)
+      })
     }
   } catch (e) {
     console.error('检查奖励弹窗失败', e)
   }
+}
+
+/** 根据数据构建弹窗 props */
+function buildRewardDialogProps(data: IRewardViewData) {
+  const { popup_status, popup_integral_value, can_invite_count } = data
+
+  switch (popup_status) {
+    case 3: // 风控
+      return {
+        title: texts.value.riskTitle,
+        tips: texts.value.riskDesc,
+        okText: texts.value.confirm,
+        points: 0
+      }
+
+    case 2: // 发放延迟
+      return {
+        title: texts.value.rewardDelayedTitle,
+        tips: texts.value.rewardDelayedDesc,
+        subText: texts.value.rewardDelayedSub,
+        okText: texts.value.confirm,
+        points: 0
+      }
+
+    case 1: // 发放成功
+      if (can_invite_count > 0) {
+        return {
+          title: texts.value.rewardSuccessTitle,
+          points: popup_integral_value,
+          tips: formatRemainingText(can_invite_count),
+          subText: texts.value.checkPointsDetail,
+          okText: texts.value.confirm,
+          pointsUnit: texts.value.points
+        }
+      } else {
+        return {
+          title: texts.value.rewardSuccessTitle,
+          points: popup_integral_value,
+          tips: texts.value.teamReady,
+          okText: texts.value.goWater,
+          pointsUnit: texts.value.points,
+          showGoGarden: true
+        }
+      }
+
+    default:
+      return { title: '', points: 0 }
+  }
+}
+
+/** 切换 Mock 场景 */
+function switchScenario(key: ScenarioKey) {
+  setMockScenario(key)
+  currentScenario.value = key
+  // 切换场景后自动刷新页面数据
+  fetchPageData().then((data) => {
+    if (data && data.popup_status) {
+      showDialog('RewardSuccess', {
+        props: buildRewardDialogProps(data),
+        onGoGarden: () => handleGoGarden()
+      })
+    }
+  })
 }
 
 // ======================== 暴露方法 ========================
@@ -516,9 +593,16 @@ onHidden(() => {
   stopPolling()
 })
 
-onMounted(() => {
+onMounted(async () => {
+  // 🔧 沙箱模式：自动模拟登录 → 拉取数据
   if (isLoggedIn.value) {
-    fetchPageData()
+    await fetchPageData()
+    // 初始不自动弹窗，让面试官先看到页面，再点击按钮触发弹窗
+    // 如需自动弹窗演示，取消下面注释：
+    // const data = await fetchPageData()
+    // if (data && data.popup_status) {
+    //   showRewardDialog(data)
+    // }
   }
   startPolling()
 })
@@ -545,6 +629,93 @@ onUnmounted(() => {
   background: var(--bg);
   padding-bottom: 180px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ========== 场景切换器 ========== */
+.scenario-switcher {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 999;
+}
+
+.scenario-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 22px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toggle-arrow {
+  font-size: 14px;
+  transition: transform 0.2s;
+}
+
+.scenario-switcher.expanded .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.scenario-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  background: rgba(0, 0, 0, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 6px;
+  min-width: 280px;
+  max-height: 50vh;
+  overflow-y: auto;
+  backdrop-filter: blur(12px);
+}
+
+.scenario-option {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #ccc;
+  font-size: 22px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.scenario-option:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.scenario-option.active {
+  background: rgba(255, 167, 44, 0.25);
+  color: #FFA72C;
+}
+
+.scenario-label {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.scenario-desc {
+  font-size: 18px;
+  color: #999;
+}
+
+.scenario-option.active .scenario-desc {
+  color: rgba(255, 167, 44, 0.7);
 }
 
 /* ========== Banner ========== */

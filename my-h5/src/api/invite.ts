@@ -1,4 +1,5 @@
-import { get, post } from './request'
+import { post } from './request'
+import { getMockRewardView } from './mockScenarios'
 
 // ======================== 类型定义 ========================
 
@@ -93,9 +94,15 @@ export const inviteApi = {
   /**
    * 获取邀请奖励视图（首页数据）
    * 包含积分、团队成员、奖励记录、弹窗状态等
+   *
+   * 🔧 沙箱模式：直接返回本地 mock 数据，不发送真实 HTTP 请求。
+   *    如需恢复真实请求，将下行注释掉、还原上面的 get() 调用即可。
    */
   getRewardView(): Promise<IRewardViewData> {
-    return get<IRewardViewData>('/api/sdk/user/invited/reward/view')
+    // 沙箱模式：使用本地 mock 数据
+    return getMockRewardView()
+    // 真实请求（需要后端）：
+    // return get<IRewardViewData>('/api/sdk/user/invited/reward/view')
   }
 }
 

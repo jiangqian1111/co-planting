@@ -34,7 +34,7 @@ import Base from './Base.vue'
 
 // ======================== Props ========================
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** 弹窗标题 */
   title?: string
   /** 获得的积分 */
@@ -73,7 +73,7 @@ const emit = defineEmits<{
 }>()
 
 function handleOk() {
-  if (showGoGarden) {
+  if (props.showGoGarden) {
     // 双按钮模式下，ok = 去浇水
     emit('goGarden')
   } else {

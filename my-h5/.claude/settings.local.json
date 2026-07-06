@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(npx pnpm *)",
-      "Bash(npx vite *)"
+      "Bash(npx vite *)",
+      "Bash(npx vue-tsc *)"
     ]
   }
 }
